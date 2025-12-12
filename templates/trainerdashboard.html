@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trainer Dashboard - FitHub Pro</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <h1>Trainer Dashboard</h1>
+      <p>Welcome, {{ user_name }}!</p>
+
+      <!-- QR Scanner Section -->
+      <div id="scanner-section" class="content-section active">
+        <div class="card">
+          <div class="card-header">Check-In / Check-Out</div>
+          <p>Use the controls below to start and stop the QR code scanner.</p>
+
+          <div id="qr-reader" style="position: relative; width: 100%"></div>
+
+          <div class="form-row mt-20" style="justify-content: center">
+            <button id="start-scan-btn" class="btn btn-success">
+              Start Scanning
+            </button>
+            <button id="stop-scan-btn" class="btn btn-danger" disabled>
+              Stop Scanning
+            </button>
+          </div>
+
+          <p id="scan-result"></p>
+        </div>
+      </div>
+
+      <!-- Appointments Section -->
+      <div id="appointments-section" class="content-section">
+        <div class="card">
+          <div class="card-header">My Assigned Sessions</div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Start Date</th>
+                <th>Sessions Left</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="appointment-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Announcements Section -->
+      <div id="announcements-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Gym Announcements</div>
+          <div id="announcement-list"></div>
+        </div>
+      </div>
+
+      <!-- Messages Section -->
+      <div id="messages-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Messages with Admin</div>
+          <div id="message-list"></div>
+          <form id="message-form" class="mt-20">
+            <div class="form-group">
+              <textarea
+                id="message-content"
+                rows="3"
+                placeholder="Type your message..."
+                required
+              ></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Send Message</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Attendance Section -->
+      <div id="attendance-section" class="content-section">
+        <div class="card">
+          <div class="card-header">My Attendance History</div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="nav-item active" data-section="scanner-section">
+        <i class="fas fa-qrcode"></i><span>Scan</span>
+      </div>
+      <div class="nav-item" data-section="appointments-section">
+        <i class="fas fa-calendar-check"></i><span>Appointments</span>
+      </div>
+      <div class="nav-item" data-section="announcements-section">
+        <i class="fas fa-bullhorn"></i><span>Announce</span>
+      </div>
+      <div class="nav-item" data-section="messages-section">
+        <i class="fas fa-envelope"></i><span>Messages</span>
+      </div>
+      <div class="nav-item" data-section="attendance-section">
+        <i class="fas fa-clipboard-list"></i><span>My Attendance</span>
+      </div>
+    </nav>
+
+    <script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        initializeNavigation();
+        initializeMessageForm();
+        loadAppointments();
+        loadAnnouncements();
+        loadMessages();
+        loadAttendance();
+
+        // Custom event listener for navigation changes
+        document.addEventListener("sectionChanged", (e) => {
+          if (e.detail.sectionId === "scanner-section") {
+            initializeScanner(onScanSuccess);
+          } else {
+            stopScanner();
+          }
+        });
+      });
+
+      function onScanSuccess(decodedText) {
+        const resultDiv = document.getElementById("scan-result");
+        showLoading("scan-result", "Processing...");
+        apiCall("/scan", {
+          method: "POST",
+          body: JSON.stringify({ qr_data: decodedText }),
+        })
+          .then((data) => {
+            resultDiv.style.color = "var(--success-color)";
+            resultDiv.textContent = data.message;
+          })
+          .catch((error) => {
+            resultDiv.style.color = "var(--danger-color)";
+            resultDiv.textContent = `Error: ${error.message}`;
+          });
+      }
+
+      async function loadAppointments() {
+        try {
+          const appointments = await apiCall("/appointments");
+          const tbody = document.getElementById("appointment-list");
+          tbody.innerHTML = "";
+          appointments.forEach((a) => {
+            tbody.innerHTML += `
+                        <tr>
+                            <td>${a.user_name}</td><td>${a.start_date}</td>
+                            <td>${a.sessions_total - a.sessions_used}</td>
+                            <td><button class="btn btn-primary" onclick="completeSession(${
+                              a.id
+                            })">Complete Session</button></td>
+                        </tr>`;
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function completeSession(subId) {
+        if (!confirm("Mark this session as complete?")) return;
+        try {
+          await apiCall("/appointments", {
+            method: "POST",
+            body: JSON.stringify({ subscription_id: subId }),
+          });
+          showAlert("Session marked as complete!");
+          loadAppointments();
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function loadAnnouncements() {
+        try {
+          const announcements = await apiCall("/announcements");
+          const list = document.getElementById("announcement-list");
+          list.innerHTML = "";
+          announcements.forEach((a) => {
+            list.innerHTML += `
+                        <div class="announcement-post">
+                            <h4>${a.header}</h4>
+                            <p>${a.body}</p>
+                            ${
+                              a.image_path
+                                ? `<img src="/static/uploads/${a.image_path}" alt="${a.header}">`
+                                : ""
+                            }
+                            <small><i>${new Date(
+                              a.date
+                            ).toLocaleString()}</i></small>
+                        </div>`;
+          });
+        } catch (error) {
+          console.error(error.message);
+        }
+      }
+      async function loadAttendance() {
+        try {
+          const attendance = await apiCall("/attendance");
+          const tbody = document.getElementById("attendance-list");
+          tbody.innerHTML = "";
+          attendance.forEach((a) => {
+            tbody.innerHTML += `
+                        <tr>
+                            <td>${new Date(
+                              a.check_in_time
+                            ).toLocaleDateString()}</td>
+                            <td>${new Date(
+                              a.check_in_time
+                            ).toLocaleTimeString()}</td>
+                            <td>${
+                              a.check_out_time
+                                ? new Date(
+                                    a.check_out_time
+                                  ).toLocaleTimeString()
+                                : "N/A"
+                            }</td>
+                        </tr>`;
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+    </script>
+  </body>
+</html>

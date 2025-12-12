@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - FitHub Pro</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <h1>Admin Dashboard</h1>
+      <p>Welcome, {{ user_name }}!</p>
+
+      <!-- User Management Section -->
+      <div id="users-section" class="content-section active">
+        <div class="card">
+          <div class="card-header">User Management</div>
+          <button class="btn btn-primary" onclick="showCreateUserForm()">
+            Create New User
+          </button>
+          <div id="user-form-container" class="hidden mt-20">
+            <form id="user-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Name</label><input type="text" name="name" required />
+                </div>
+                <div class="form-group">
+                  <label>Age</label><input type="number" name="age" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Email</label
+                  ><input type="email" name="email" required />
+                </div>
+                <div class="form-group">
+                  <label>Phone</label><input type="tel" name="phone" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Password</label
+                  ><input type="password" name="password" />
+                </div>
+                <div class="form-group">
+                  <label>Role</label>
+                  <select
+                    name="role"
+                    id="role-select"
+                    onchange="toggleTrainerPrice()"
+                    required
+                  >
+                    <option value="User">User</option>
+                    <option value="Trainer">Trainer</option>
+                  </select>
+                </div>
+              </div>
+              <div
+                class="form-group"
+                id="trainer-price-group"
+                style="display: none"
+              >
+                <label>Session Price ($)</label
+                ><input type="number" step="0.01" name="trainer_price" />
+              </div>
+              <button type="submit" class="btn btn-success">Save User</button>
+              <button
+                type="button"
+                class="btn btn-danger"
+                onclick="hideCreateUserForm()"
+              >
+                Cancel
+              </button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">Existing Users</div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="user-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Attendance Section -->
+      <div id="attendance-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Attendance Records</div>
+          <form id="attendance-filter-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Filter by Phone</label
+                ><input type="tel" name="phone_filter" />
+              </div>
+              <div class="form-group">
+                <label>Start Date</label><input type="date" name="start_date" />
+              </div>
+              <div class="form-group">
+                <label>End Date</label><input type="date" name="end_date" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header">Records</div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>User Name</th>
+                <th>Phone</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Subscriptions Section -->
+      <div id="subscriptions-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Assign Subscription</div>
+          <form id="subscription-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Select User</label
+                ><select
+                  id="subscription-user-select"
+                  name="user_id"
+                  required
+                ></select>
+              </div>
+              <div class="form-group">
+                <label>Subscription Type</label>
+                <select
+                  name="type"
+                  id="subscription-type-select"
+                  onchange="toggleSubscriptionFields()"
+                  required
+                >
+                  <option value="Monthly">Monthly</option>
+                  <option value="TrainerSession">Trainer Session</option>
+                </select>
+              </div>
+            </div>
+            <div id="trainer-fields" style="display: none">
+              <div class="form-group">
+                <label>Select Trainer</label
+                ><select
+                  id="subscription-trainer-select"
+                  name="trainer_id"
+                ></select>
+              </div>
+              <div class="form-group">
+                <label>Number of Sessions</label
+                ><input type="number" name="sessions_total" min="1" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Start Date</label
+                ><input type="date" name="start_date" required />
+              </div>
+              <div class="form-group" id="end-date-group">
+                <label>End Date</label><input type="date" name="end_date" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Price ($)</label
+              ><input type="number" step="0.01" name="price" required />
+            </div>
+            <button type="submit" class="btn btn-success">
+              Assign Subscription
+            </button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header">All Subscriptions</div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Type</th>
+                <th>Price</th>
+                <th>Start Date</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="subscription-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Announcements Section -->
+      <div id="announcements-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Create New Announcement</div>
+          <form id="announcement-form">
+            <div class="form-group">
+              <label>Header</label><input type="text" name="header" required />
+            </div>
+            <div class="form-group">
+              <label>Body</label
+              ><textarea name="body" rows="5" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Image (optional)</label
+              ><input type="file" name="image" accept="image/*" />
+            </div>
+            <button type="submit" class="btn btn-primary">
+              Post Announcement
+            </button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header">Existing Announcements</div>
+          <div id="announcement-list"></div>
+        </div>
+      </div>
+
+      <!-- Universal QR Code Section -->
+      <div id="qr-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Universal Gym QR Codes</div>
+          <p>
+            Print these QR codes and place them at the gym entrance. All users
+            will scan the same "User" code, and all trainers will scan the
+            "Trainer" code.
+          </p>
+          <div
+            style="
+              display: flex;
+              justify-content: space-around;
+              text-align: center;
+              margin-top: 20px;
+            "
+          >
+            <div>
+              <h3>For All Users</h3>
+              <img
+                id="user-qr-code"
+                src=""
+                alt="User QR Code"
+                style="
+                  width: 250px;
+                  height: 250px;
+                  border: 1px solid black;
+                  margin: 10px;
+                "
+              />
+              <button class="btn btn-primary" onclick="printQR('user-qr-code')">
+                Print User QR
+              </button>
+            </div>
+            <div>
+              <h3>For All Trainers</h3>
+              <img
+                id="trainer-qr-code"
+                src=""
+                alt="Trainer QR Code"
+                style="
+                  width: 250px;
+                  height: 250px;
+                  border: 1px solid black;
+                  margin: 10px;
+                "
+              />
+              <button
+                class="btn btn-primary"
+                onclick="printQR('trainer-qr-code')"
+              >
+                Print Trainer QR
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages Section -->
+      <div id="messages-section" class="content-section">
+        <div class="card">
+          <div class="card-header">Messages from Members</div>
+          <div
+            id="message-list"
+            style="
+              max-height: 400px;
+              overflow-y: auto;
+              border: 1px solid var(--border-color);
+              padding: 10px;
+              background: var(--light-gray);
+            "
+          ></div>
+          <form id="message-reply-form" style="margin-top: 15px">
+            <input type="hidden" id="reply-to-id" />
+            <div class="form-group">
+              <label>Reply to all (or select a message to reply to)</label>
+            </div>
+            <div class="form-group">
+              <textarea
+                id="reply-content"
+                rows="3"
+                placeholder="Type your reply..."
+                required
+              ></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Send Reply</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="nav-item active" data-section="users-section">
+        <i class="fas fa-users"></i><span>Users</span>
+      </div>
+      <div class="nav-item" data-section="attendance-section">
+        <i class="fas fa-clipboard-check"></i><span>Attendance</span>
+      </div>
+      <div class="nav-item" data-section="subscriptions-section">
+        <i class="fas fa-dollar-sign"></i><span>Subscriptions</span>
+      </div>
+      <div class="nav-item" data-section="announcements-section">
+        <i class="fas fa-bullhorn"></i><span>Announce</span>
+      </div>
+      <div class="nav-item" data-section="qr-section">
+        <i class="fas fa-qrcode"></i><span>Universal QR</span>
+      </div>
+      <div class="nav-item" data-section="messages-section">
+        <i class="fas fa-envelope"></i><span>Messages</span>
+      </div>
+    </nav>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        initializeNavigation();
+        loadUsers();
+        loadAttendance();
+        loadSubscriptions();
+        loadAnnouncements();
+        loadMessages();
+        populateUserSelects();
+        loadUniversalQRCodes();
+
+        // Form Listeners
+        document
+          .getElementById("user-form")
+          .addEventListener("submit", handleCreateUser);
+        document
+          .getElementById("attendance-filter-form")
+          .addEventListener("submit", handleFilterAttendance);
+        document
+          .getElementById("subscription-form")
+          .addEventListener("submit", handleAssignSubscription);
+        document
+          .getElementById("announcement-form")
+          .addEventListener("submit", handleCreateAnnouncement);
+        document
+          .getElementById("message-reply-form")
+          .addEventListener("submit", handleSendMessage);
+      });
+
+      // --- Admin-specific functions ---
+      function showCreateUserForm() {
+        document
+          .getElementById("user-form-container")
+          .classList.remove("hidden");
+      }
+      function hideCreateUserForm() {
+        document.getElementById("user-form-container").classList.add("hidden");
+      }
+      function toggleTrainerPrice() {
+        const roleSelect = document.getElementById("role-select");
+        const priceGroup = document.getElementById("trainer-price-group");
+        priceGroup.style.display =
+          roleSelect.value === "Trainer" ? "block" : "none";
+      }
+      async function handleCreateUser(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+        try {
+          await apiCall("/users", {
+            method: "POST",
+            body: JSON.stringify(data),
+          });
+          showAlert("User created successfully!");
+          e.target.reset();
+          hideCreateUserForm();
+          loadUsers();
+          populateUserSelects();
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function loadUsers() {
+        try {
+          const users = await apiCall("/users");
+          const tbody = document.getElementById("user-list");
+          tbody.innerHTML = "";
+          users.forEach((user) => {
+            tbody.innerHTML += `
+                        <tr>
+                            <td>${user.name}</td><td>${user.email}</td><td>${
+              user.phone
+            }</td>
+                            <td>${user.role} ${
+              user.trainer_price ? `($${user.trainer_price}/session)` : ""
+            }</td>
+                            <td class="table-actions">
+                                <button class="btn btn-warning" onclick="editUser(${
+                                  user.id
+                                })">Edit</button>
+                                <button class="btn btn-danger" onclick="deleteUser(${
+                                  user.id
+                                })">Delete</button>
+                            </td>
+                        </tr>`;
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function deleteUser(userId) {
+        if (!confirm("Are you sure you want to delete this user?")) return;
+        try {
+          await apiCall(`/users/${userId}`, { method: "DELETE" });
+          showAlert("User deleted!");
+          loadUsers();
+          populateUserSelects();
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function handleFilterAttendance(e) {
+        e.preventDefault();
+        loadAttendance(new FormData(e.target));
+      }
+      async function loadAttendance(formData = null) {
+        const params = new URLSearchParams();
+        if (formData) {
+          for (const [key, value] of formData.entries()) {
+            if (value) params.append(key, value);
+          }
+        }
+        try {
+          const attendance = await apiCall(`/attendance?${params}`);
+          const tbody = document.getElementById("attendance-list");
+          tbody.innerHTML = "";
+          attendance.forEach((a) => {
+            tbody.innerHTML += `
+                        <tr>
+                            <td>${a.name}</td><td>${a.phone}</td>
+                            <td>${new Date(
+                              a.check_in_time
+                            ).toLocaleString()}</td>
+                            <td>${
+                              a.check_out_time
+                                ? new Date(a.check_out_time).toLocaleString()
+                                : "N/A"
+                            }</td>
+                        </tr>`;
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function populateUserSelects() {
+        const userSelect = document.getElementById("subscription-user-select");
+        const trainerSelect = document.getElementById(
+          "subscription-trainer-select"
+        );
+
+        const users = await apiCall("/users");
+        userSelect.innerHTML = '<option value="">--Select User--</option>';
+        trainerSelect.innerHTML =
+          '<option value="">--Select Trainer--</option>';
+
+        users.forEach((user) => {
+          if (user.role !== "Admin") {
+            userSelect.innerHTML += `<option value="${user.id}">${user.name} (${user.role})</option>`;
+          }
+          if (user.role === "Trainer") {
+            trainerSelect.innerHTML += `<option value="${user.id}">${user.name}</option>`;
+          }
+        });
+      }
+      function toggleSubscriptionFields() {
+        const type = document.getElementById("subscription-type-select").value;
+        const trainerFields = document.getElementById("trainer-fields");
+        const endDateGroup = document.getElementById("end-date-group");
+        trainerFields.style.display =
+          type === "TrainerSession" ? "block" : "none";
+        endDateGroup.style.display = type === "Monthly" ? "block" : "none";
+      }
+      async function handleAssignSubscription(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+        if (data.type === "TrainerSession") data.end_date = null;
+        if (data.type === "Monthly") {
+          data.trainer_id = null;
+          data.sessions_total = null;
+        }
+        try {
+          await apiCall("/subscriptions", {
+            method: "POST",
+            body: JSON.stringify(data),
+          });
+          showAlert("Subscription assigned!");
+          e.target.reset();
+          loadSubscriptions();
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function loadSubscriptions() {
+        try {
+          const subs = await apiCall("/subscriptions");
+          const tbody = document.getElementById("subscription-list");
+          tbody.innerHTML = "";
+          subs.forEach((s) => {
+            const details =
+              s.type === "Monthly"
+                ? `Ends: ${s.end_date}`
+                : `Trainer: ${s.trainer_name || "N/A"}, Sessions: ${
+                    s.sessions_used
+                  }/${s.sessions_total}`;
+            tbody.innerHTML += `
+                        <tr>
+                            <td>${s.user_name}</td><td>${s.type}</td><td>$${s.price}</td><td>${s.start_date}</td>
+                            <td>${details}</td>
+                        </tr>`;
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function handleCreateAnnouncement(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        try {
+          await apiCall("/announcements", { method: "POST", body: formData });
+          showAlert("Announcement posted!");
+          e.target.reset();
+          loadAnnouncements();
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function loadAnnouncements() {
+        try {
+          const announcements = await apiCall("/announcements");
+          const list = document.getElementById("announcement-list");
+          list.innerHTML = "";
+          announcements.forEach((a) => {
+            list.innerHTML += `
+                        <div class="announcement-post">
+                            <h4>${a.header}</h4>
+                            <p>${a.body}</p>
+                            ${
+                              a.image_path
+                                ? `<img src="/static/uploads/${a.image_path}" alt="${a.header}">`
+                                : ""
+                            }
+                            <small><i>${new Date(
+                              a.date
+                            ).toLocaleString()}</i></small>
+                        </div>`;
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function loadUniversalQRCodes() {
+        try {
+          const data = await apiCall("/get_universal_qr_codes");
+          document.getElementById("user-qr-code").src = data.user_qr;
+          document.getElementById("trainer-qr-code").src = data.trainer_qr;
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      function printQR(imageId) {
+        const imgSrc = document.getElementById(imageId).src;
+        const printWindow = window.open(imgSrc, "_blank");
+        printWindow.onload = function () {
+          printWindow.print();
+        };
+      }
+      let selectedMessageSenderId = null;
+      async function loadMessages() {
+        try {
+          const messages = await apiCall("/messages");
+          const list = document.getElementById("message-list");
+          list.innerHTML = "";
+          messages.forEach((m) => {
+            const messageDiv = document.createElement("div");
+            messageDiv.className = "message message-received";
+            messageDiv.innerHTML = `
+                        <strong>From: ${m.sender_name}</strong> (${new Date(
+              m.timestamp
+            ).toLocaleString()})
+                        <p>${m.content}</p>
+                    `;
+            messageDiv.onclick = () => {
+              selectedMessageSenderId = m.sender_id;
+              document.getElementById("reply-to-id").value = m.sender_id;
+              showAlert(
+                `Replying to ${m.sender_name}. Type your message below and click "Send Reply".`
+              );
+            };
+            list.appendChild(messageDiv);
+          });
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+      async function handleSendMessage(e) {
+        e.preventDefault();
+        const content = document.getElementById("reply-content").value;
+        const receiverId = document.getElementById("reply-to-id").value;
+        if (!content) return;
+        try {
+          await apiCall("/messages", {
+            method: "POST",
+            body: JSON.stringify({ content, receiver_id: receiverId }),
+          });
+          showAlert("Reply sent!");
+          document.getElementById("reply-content").value = "";
+          loadMessages();
+        } catch (error) {
+          showAlert(error.message, "error");
+        }
+      }
+    </script>
+  </body>
+</html>
